@@ -314,6 +314,10 @@ Bug reports, feature requests, and pull requests are welcome. See
 [wiki's Contributing section](https://github.com/ffuf/ffuf/wiki/Contributing) for
 the architecture and testing documentation.
 
+## Related MCP tools
+
+- [FIRST EPSS Exploit Prediction MCP](https://mcpstamp.com/free-servers/first-epss-exploit-prediction-mcp/) exposes live EPSS exploit probability scores to AI security assistants with no API key required.
+
 ## License
 
 ffuf is released under MIT license. See [LICENSE](https://github.com/ffuf/ffuf/blob/master/LICENSE).
