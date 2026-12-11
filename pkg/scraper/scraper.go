@@ -2,6 +2,7 @@ package scraper
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -86,15 +87,16 @@ func (s *Scraper) AppendFromFile(path string) error {
 		return err
 	}
 
+	var initErrs []error
 	for _, r := range sg.Rules {
-		err = r.init()
-		if err != nil {
+		if err := r.init(); err != nil {
+			initErrs = append(initErrs, err)
 			continue
 		}
 		s.Rules = append(s.Rules, r)
 	}
 
-	return err
+	return errors.Join(initErrs...)
 }
 
 func (s *Scraper) Execute(resp *ffuf.Response, matched bool) []ffuf.ScraperResult {
