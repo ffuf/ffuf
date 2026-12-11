@@ -1,6 +1,7 @@
 package scraper
 
 import (
+	"os"
 	"path/filepath"
 	"testing"
 
@@ -21,5 +22,29 @@ func TestFromDir_UsesDirnameNotGlobal(t *testing.T) {
 	_, errs := FromDir(valid, "all")
 	if errs.ErrorOrNil() != nil {
 		t.Errorf("FromDir should read its dirname argument (a valid dir), not the global (missing): %v", errs.ErrorOrNil())
+	}
+}
+
+func TestAppendFromFile_PreservesEarlierInitErrors(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "rules.json")
+	content := `{
+  "groupname": "test",
+  "active": true,
+  "rules": [
+    {"name": "bad", "type": "regexp", "rule": "[unclosed", "target": "body"},
+    {"name": "good", "type": "regexp", "rule": "token=([a-z]+)", "target": "body"}
+  ]
+}`
+	if err := os.WriteFile(path, []byte(content), 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	s := &Scraper{}
+	err := s.AppendFromFile(path)
+	if err == nil {
+		t.Fatal("expected AppendFromFile to return an error when an earlier rule fails to compile, got nil")
+	}
+	if len(s.Rules) != 1 || s.Rules[0].Name != "good" {
+		t.Fatalf("expected valid rule to be appended despite earlier invalid rule, got %+v", s.Rules)
 	}
 }
