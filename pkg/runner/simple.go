@@ -139,7 +139,20 @@ func NewSimpleRunner(conf *ffuf.Config, replay bool) ffuf.RunnerProvider {
 func (r *SimpleRunner) Prepare(input map[string][]byte, basereq *ffuf.Request) (ffuf.Request, error) {
 	req := ffuf.CopyRequest(basereq)
 
-	for keyword, inputitem := range input {
+	// Replace longer keywords first so a shorter keyword (e.g. "FUZZ") cannot
+	// corrupt a longer keyword that contains it (e.g. "FUZZURL", "FUZZWORDS").
+	keywords := make([]string, 0, len(input))
+	for keyword := range input {
+		keywords = append(keywords, keyword)
+	}
+	sort.Slice(keywords, func(i, j int) bool {
+		if len(keywords[i]) != len(keywords[j]) {
+			return len(keywords[i]) > len(keywords[j])
+		}
+		return keywords[i] < keywords[j]
+	})
+	for _, keyword := range keywords {
+		inputitem := input[keyword]
 		req.Method = strings.ReplaceAll(req.Method, keyword, string(inputitem))
 		headers := make(map[string]string, len(req.Headers))
 		for h, v := range req.Headers {
