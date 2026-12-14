@@ -123,6 +123,9 @@ func (j *Job) Calibrate(input map[string][]byte) error {
 	if j.Config.MatcherManager.Calibrated() {
 		return nil
 	}
+	if input[j.Config.AutoCalibrationKeyword] == nil {
+		return fmt.Errorf("Autocalibration keyword \"%s\" not found in the request.", j.Config.AutoCalibrationKeyword)
+	}
 	cInputs := j.autoCalibrationStrings()
 
 	// Copy the caller's inputs before overwriting the calibration keyword below.
