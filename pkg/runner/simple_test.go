@@ -317,6 +317,51 @@ func TestExecute_IgnoreBodyKeepsContentLength(t *testing.T) {
 	}
 }
 
+// A bodyless response must count 0 words and 0 lines. The +1 shortcut in the
+// counter made HEAD / 204 / 304 responses look like one word on one line, which
+// a -fw / -fl filter then treats exactly like a real one-line response.
+func TestExecute_EmptyBodyCountsZeroWordsAndLines(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	defer srv.Close()
+
+	runner, req := runnerFor(t, srv.URL+"/")
+	resp, err := runner.Execute(&req)
+	if err != nil {
+		t.Fatalf("execute: %v", err)
+	}
+	if len(resp.Data) != 0 {
+		t.Fatalf("body = %q, want empty", resp.Data)
+	}
+	if resp.ContentWords != 0 {
+		t.Errorf("ContentWords = %d for an empty body, want 0", resp.ContentWords)
+	}
+	if resp.ContentLines != 0 {
+		t.Errorf("ContentLines = %d for an empty body, want 0", resp.ContentLines)
+	}
+}
+
+// The non-empty counts keep their meaning: the empty-body fix must not shift them.
+func TestExecute_NonEmptyBodyCountsStayUnchanged(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte("one two\nthree"))
+	}))
+	defer srv.Close()
+
+	runner, req := runnerFor(t, srv.URL+"/")
+	resp, err := runner.Execute(&req)
+	if err != nil {
+		t.Fatalf("execute: %v", err)
+	}
+	if resp.ContentWords != 2 {
+		t.Errorf("ContentWords = %d, want 2 (counted by spaces)", resp.ContentWords)
+	}
+	if resp.ContentLines != 2 {
+		t.Errorf("ContentLines = %d, want 2", resp.ContentLines)
+	}
+}
+
 // Response headers sit outside MAX_DOWNLOAD_SIZE, so the transport needs its own
 // ceiling; Go's default is 10 MB.
 func TestNewSimpleRunner_BoundsResponseHeaders(t *testing.T) {

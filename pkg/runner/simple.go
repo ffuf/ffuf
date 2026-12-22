@@ -315,8 +315,17 @@ func (r *SimpleRunner) Execute(req *ffuf.Request) (resp ffuf.Response, err error
 	// allocates one string header (~16 bytes) per element. On a max-size body
 	// (MAX_DOWNLOAD_SIZE) full of separators that is tens of MB of transient
 	// garbage per response, times the thread count; bytes.Count is O(1) extra.
-	wordsSize := bytes.Count(resp.Data, []byte(" ")) + 1
-	linesSize := bytes.Count(resp.Data, []byte("\n")) + 1
+	//
+	// An empty body counts as 0 words and 0 lines. The +1 above is only correct
+	// for a non-empty body: it made a bodyless response (HEAD, 204, 304) look
+	// like one word on one line, which is indistinguishable from a real one-line
+	// response to the word/line matchers and filters.
+	wordsSize := 0
+	linesSize := 0
+	if len(resp.Data) > 0 {
+		wordsSize = bytes.Count(resp.Data, []byte(" ")) + 1
+		linesSize = bytes.Count(resp.Data, []byte("\n")) + 1
+	}
 	resp.ContentWords = int64(wordsSize)
 	resp.ContentLines = int64(linesSize)
 	resp.Duration = firstByteTime
