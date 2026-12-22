@@ -135,13 +135,31 @@ func (w *WordlistInput) readFile(path string) error {
 	// supporting the large wordlist entries reported in #557 and #567.
 	reader.Buffer(nil, maxWordlistLineSize)
 	re := regexp.MustCompile(`(?i)%ext%`)
+	// In DirSearch compatibility mode (-D) the extension expansion below can
+	// regenerate an entry the wordlist already lists literally (a line with
+	// %ext% plus the expanded line), which sent the same request twice. The
+	// wordlist is already fully buffered in memory in this mode, so remembering
+	// the emitted entries is bounded by the same data.
+	var seen map[string]struct{}
+	if w.config.DirSearchCompat && len(w.config.Extensions) > 0 {
+		seen = make(map[string]struct{})
+	}
+	emit := func(entry []byte) {
+		if seen != nil {
+			if _, dup := seen[string(entry)]; dup {
+				return
+			}
+			seen[string(entry)] = struct{}{}
+		}
+		data = append(data, entry)
+	}
 	for reader.Scan() {
 		if w.config.DirSearchCompat && len(w.config.Extensions) > 0 {
 			text := []byte(reader.Text())
 			if re.Match(text) {
 				for _, ext := range w.config.Extensions {
 					contnt := re.ReplaceAll(text, []byte(ext))
-					data = append(data, []byte(contnt))
+					emit(contnt)
 				}
 			} else {
 				text := reader.Text()
@@ -152,7 +170,7 @@ func (w *WordlistInput) readFile(path string) error {
 						continue
 					}
 				}
-				data = append(data, []byte(text))
+				emit([]byte(text))
 			}
 		} else {
 			text := reader.Text()
