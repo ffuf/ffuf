@@ -48,3 +48,33 @@ func TestWordlistAcceptsLinesLargerThanScannerDefault(t *testing.T) {
 		t.Fatalf("payload length = %d, want %d", len(got), len(payload))
 	}
 }
+
+// TestWordlistDirSearchCompatDeduplicates covers #255: with -D the %ext%
+// expansion can regenerate an entry the wordlist already lists literally, and
+// the duplicate was fuzzed twice.
+func TestWordlistDirSearchCompatDeduplicates(t *testing.T) {
+	wordlist := filepath.Join(t.TempDir(), "wordlist.txt")
+	if err := os.WriteFile(wordlist, []byte("admin.%EXT%\nadmin.php\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	config := ffuf.NewConfig(ctx, cancel)
+	config.DirSearchCompat = true
+	config.Extensions = []string{"php", "bkp"}
+	input, err := NewWordlistInput("FUZZ", wordlist, &config)
+	if err != nil {
+		t.Fatalf("reading wordlist: %v", err)
+	}
+
+	got := make([]string, 0)
+	for input.Next() {
+		got = append(got, string(input.Value()))
+		input.IncrementPosition()
+	}
+	want := []string{"admin.php", "admin.bkp"}
+	if strings.Join(got, ",") != strings.Join(want, ",") {
+		t.Fatalf("entries = %v, want %v (admin.php expanded twice)", got, want)
+	}
+}
