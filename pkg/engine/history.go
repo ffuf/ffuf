@@ -67,7 +67,7 @@ func historyOptions(conf *ffuf.Config) ffuf.ConfigOptions {
 				o.Filter.Status = f.Repr()
 			case "time":
 				o.Filter.Time = f.Repr()
-			case "words":
+			case "word":
 				o.Filter.Words = f.Repr()
 			}
 		}
@@ -86,7 +86,7 @@ func historyOptions(conf *ffuf.Config) ffuf.ConfigOptions {
 				o.Matcher.Status = f.Repr()
 			case "time":
 				o.Matcher.Time = f.Repr()
-			case "words":
+			case "word":
 				o.Matcher.Words = f.Repr()
 			}
 		}
