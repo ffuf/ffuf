@@ -128,3 +128,28 @@ func TestHistoryOptions_ReflectsRuntimeFilters(t *testing.T) {
 		t.Errorf("history Filter.Size = %q, want the runtime-installed %q", got.Filter.Size, "4242")
 	}
 }
+
+// TestHistoryOptions_KeepsWordCount locks that the word-count filter and matcher
+// survive into the history snapshot. They are registered under the key "word"
+// (-fw / -mw), but the switch listed "words", so both were silently dropped and
+// -search could not reconstruct the original request.
+func TestHistoryOptions_KeepsWordCount(t *testing.T) {
+	opts := ffuf.NewConfigOptions()
+	opts.HTTP.URL = "https://example.org/FUZZ"
+	conf := &ffuf.Config{
+		Options: opts,
+		Url:     "https://example.org/FUZZ",
+		MatcherManager: &fakeMatcherManager{
+			filters:  map[string]ffuf.FilterProvider{"word": fakeFilter{"7"}},
+			matchers: map[string]ffuf.FilterProvider{"word": fakeFilter{"9"}},
+		},
+	}
+
+	got := historyOptions(conf)
+	if got.Filter.Words != "7" {
+		t.Errorf("history Filter.Words = %q, want %q", got.Filter.Words, "7")
+	}
+	if got.Matcher.Words != "9" {
+		t.Errorf("history Matcher.Words = %q, want %q", got.Matcher.Words, "9")
+	}
+}
