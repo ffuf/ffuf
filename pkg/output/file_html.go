@@ -127,6 +127,23 @@ const (
                 </tr>
             {{ end }}
         </tbody>
+        <tfoot>
+          <tr>
+              <th>Status</th>
+{{ range .Keys }}              <th>{{ . }}</th>{{ end }}
+			  <th>URL</th>
+			  <th>Redirect location</th>
+              <th>Position</th>
+              <th>Length</th>
+              <th>Words</th>
+			  <th>Lines</th>
+			  <th>Type</th>
+              <th>Duration</th>
+			  <th>Resultfile</th>
+              <th>Scraper data</th>
+              <th>Ffuf Hash</th>
+          </tr>
+        </tfoot>
       </table>
 
         </div>
@@ -145,7 +162,23 @@ const (
                 "aLengthMenu": [
                     [250, 500, 1000, 2500, -1],
                     [250, 500, 1000, 2500, "All"]
-                ]
+                ],
+                // Per-column search boxes in the footer, one per column, so a
+                // column can be narrowed on its own instead of only through the
+                // global search (#110).
+                initComplete: function () {
+                    this.api().columns().every(function () {
+                        var column = this;
+                        var title = $(column.footer()).text();
+                        $('<input type="text" placeholder="' + title + '" />')
+                            .appendTo($(column.footer()).empty())
+                            .on('keyup change clear', function () {
+                                if (column.search() !== this.value) {
+                                    column.search(this.value).draw();
+                                }
+                            });
+                    });
+                }
             }
         )
         $('select').formSelect();
