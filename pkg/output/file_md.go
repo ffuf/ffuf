@@ -1,8 +1,8 @@
 package output
 
 import (
-	"html/template"
 	"os"
+	"text/template"
 	"time"
 
 	"github.com/ffuf/ffuf/v2/pkg/ffuf"
