@@ -1,6 +1,7 @@
 package output
 
 import (
+	"context"
 	"os"
 	"strings"
 	"testing"
@@ -10,7 +11,9 @@ import (
 )
 
 func TestWriteMarkdownDoesNotHTMLEscapeFields(t *testing.T) {
-	cfg := ffuf.NewConfig(nil, nil)
+	ctx, cancel := context.WithCancel(context.Background())
+	t.Cleanup(cancel)
+	cfg := ffuf.NewConfig(ctx, cancel)
 	results := []ffuf.Result{
 		{
 			Input:            map[string][]byte{"FUZZ": []byte("admin")},
