@@ -73,7 +73,7 @@ func (f *MatcherManager) SetCalibratedForHost(host string, value bool) {
 		f.PerDomainFilters[host].IsCalibrated = value
 	} else {
 		newFilter := NewPerDomainFilter(f.Filters)
-		newFilter.IsCalibrated = true
+		newFilter.IsCalibrated = value
 		f.PerDomainFilters[host] = newFilter
 	}
 }

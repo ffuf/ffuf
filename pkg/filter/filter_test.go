@@ -49,3 +49,19 @@ func TestNewFilterByNameNotFound(t *testing.T) {
 		t.Errorf("Was expecing an error with invalid filter name")
 	}
 }
+
+func TestSetCalibratedForHostRespectsValue(t *testing.T) {
+	mm := NewMatcherManager().(*MatcherManager)
+	mm.SetCalibratedForHost("example.com", false)
+	if mm.PerDomainFilters["example.com"] == nil {
+		t.Fatal("expected PerDomainFilters entry to be created")
+	}
+	if mm.PerDomainFilters["example.com"].IsCalibrated {
+		t.Fatalf("expected IsCalibrated=false for new host, got true")
+	}
+
+	mm.SetCalibratedForHost("example.com", true)
+	if !mm.PerDomainFilters["example.com"].IsCalibrated {
+		t.Fatalf("expected IsCalibrated=true after update, got false")
+	}
+}
