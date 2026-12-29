@@ -3,6 +3,8 @@
 
 A fast web fuzzer written in Go.
 
+[简体中文](README.zh-CN.md)
+
 - [Installation](https://github.com/ffuf/ffuf#installation)
 - [Example usage](https://github.com/ffuf/ffuf#example-usage)
     - [Content discovery](https://github.com/ffuf/ffuf#typical-directory-discovery)
