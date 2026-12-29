@@ -96,9 +96,9 @@ func main() {
 	if opts.General.ConfigFile != "" {
 		opts, err = ffuf.ReadConfig(opts.General.ConfigFile)
 		if err != nil {
-			fmt.Fprintf(os.Stderr, "Encoutered error(s): %s\n", err)
+			fmt.Fprintf(os.Stderr, "Encountered error(s): %s\n", err)
 			Usage()
-			fmt.Fprintf(os.Stderr, "Encoutered error(s): %s\n", err)
+			fmt.Fprintf(os.Stderr, "Encountered error(s): %s\n", err)
 			os.Exit(1)
 		}
 		// Reset the flag package state
