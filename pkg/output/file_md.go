@@ -30,8 +30,8 @@ func writeMarkdown(filename string, config *ffuf.Config, results []ffuf.Result) 
 
 	htmlResults := make([]htmlResult, 0)
 
-	ffufhash := ""
 	for _, r := range results {
+		ffufhash := ""
 		strinput := make(map[string]string)
 		for k, v := range r.Input {
 			if k == "FFUFHASH" {
