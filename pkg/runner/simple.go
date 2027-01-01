@@ -5,7 +5,9 @@ import (
 	"bytes"
 	"compress/flate"
 	"compress/gzip"
+	"context"
 	"crypto/tls"
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -131,9 +133,47 @@ func NewSimpleRunner(conf *ffuf.Config, replay bool) ffuf.RunnerProvider {
 		}}
 
 	if conf.FollowRedirects {
-		simplerunner.client.CheckRedirect = nil
+		simplerunner.client.CheckRedirect = recordRedirect
 	}
 	return &simplerunner
+}
+
+// redirectSnapshot is the part of a redirect response worth reporting when
+// following it fails. The body is not kept: net/http owns it once the redirect
+// is followed, and the status and headers (Location above all) are the finding.
+type redirectSnapshot struct {
+	statusCode    int
+	header        http.Header
+	contentLength int64
+}
+
+// redirectRecorder carries the most recent redirect response of one Execute
+// call. It travels in the request context because the http.Client (and its
+// CheckRedirect callback) is shared by every concurrent request.
+type redirectRecorder struct {
+	last *redirectSnapshot
+}
+
+type redirectRecorderKey struct{}
+
+// recordRedirect is the CheckRedirect policy used with -r. It keeps net/http's
+// default limit of 10 redirects, and snapshots each redirect response into the
+// request's redirectRecorder (when Execute installed one) so that a failure to
+// reach the redirect target can still report the response that pointed there
+// instead of dropping the result entirely (issue #809). Requests without a
+// recorder, such as preflight/postflight chains, only get the limit.
+func recordRedirect(req *http.Request, via []*http.Request) error {
+	if rec, ok := req.Context().Value(redirectRecorderKey{}).(*redirectRecorder); ok && req.Response != nil {
+		rec.last = &redirectSnapshot{
+			statusCode:    req.Response.StatusCode,
+			header:        req.Response.Header.Clone(),
+			contentLength: req.Response.ContentLength,
+		}
+	}
+	if len(via) >= 10 {
+		return errors.New("stopped after 10 redirects")
+	}
+	return nil
 }
 
 func (r *SimpleRunner) Prepare(input map[string][]byte, basereq *ffuf.Request) (ffuf.Request, error) {
@@ -213,7 +253,11 @@ func (r *SimpleRunner) Execute(req *ffuf.Request) (resp ffuf.Response, err error
 	}
 
 	req.Host = httpreq.Host
-	httpreq = httpreq.WithContext(httptrace.WithClientTrace(r.config.Context, trace))
+	// With -r, remember each redirect response so a redirect target that
+	// cannot be reached still reports the response that pointed there (#809).
+	redirects := &redirectRecorder{}
+	reqCtx := context.WithValue(r.config.Context, redirectRecorderKey{}, redirects)
+	httpreq = httpreq.WithContext(httptrace.WithClientTrace(reqCtx, trace))
 
 	if r.config.Raw {
 		httpreq.URL.Opaque = req.Url
@@ -230,6 +274,28 @@ func (r *SimpleRunner) Execute(req *ffuf.Request) (resp ffuf.Response, err error
 
 	httpresp, err := r.client.Do(httpreq)
 	if err != nil {
+		// The server answered with a redirect, but following it failed (the
+		// target does not resolve, refuses the connection, ...). net/http
+		// returns no response for that failure, so without this the finding
+		// would vanish from the results even though a response was received
+		// (#809). Report the last redirect response instead; its headers
+		// carry the Location that could not be followed. A cancelled run
+		// still reports the error, and a failure before any response has no
+		// snapshot and keeps the error path below.
+		if redirects.last != nil && r.config.Context.Err() == nil {
+			req.Timestamp = start
+			req.Error = err.Error()
+			resp = ffuf.NewResponse(&http.Response{
+				StatusCode: redirects.last.statusCode,
+				Header:     redirects.last.header,
+			}, req)
+			if redirects.last.contentLength > 0 {
+				resp.ContentLength = redirects.last.contentLength
+			}
+			resp.Duration = firstByteTime
+			resp.Timestamp = start.Add(firstByteTime)
+			return resp, nil
+		}
 		return ffuf.Response{}, err
 	}
 
