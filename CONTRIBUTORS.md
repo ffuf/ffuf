@@ -52,5 +52,6 @@
 * [sitiom](https://github.com/sitiom)
 * [Skyehopper](https://github.com/Skyehopper)
 * [SolomonSklash](https://github.com/SolomonSklash)
+* [Sujal-Kadam99](https://github.com/Sujal-Kadam99)
 * [TomNomNom](https://github.com/tomnomnom)
 * [xfgusta](https://github.com/xfgusta)
