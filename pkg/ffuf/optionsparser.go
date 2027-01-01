@@ -47,6 +47,7 @@ type HTTPOptions struct {
 	ReplayProxyURL    string   `json:"replay_proxy_url" ffuf:"replay-proxy" section:"http" usage:"Replay matched requests using this proxy."`
 	SNI               string   `json:"sni" ffuf:"sni" section:"http" usage:"Target TLS SNI, does not support FUZZ keyword"`
 	Timeout           int      `json:"timeout" ffuf:"timeout" section:"http" usage:"HTTP request timeout in seconds."`
+	TLSVersion        string   `json:"tls_version" toml:"tls_version" ffuf:"tls" alias:"tls-version" section:"http" usage:"Maximum TLS version to use: 1.0, 1.1, 1.2 or 1.3. Alias: -tls-version"`
 	URL               string   `json:"url" ffuf:"u" section:"http" usage:"Target URL"`
 	Http2             bool     `json:"http2" ffuf:"http2" section:"http" usage:"Use HTTP2 protocol"`
 	ClientCert        string   `json:"client-cert" ffuf:"cc" section:"http" usage:"Client cert for authentication. Client key needs to be defined as well for this to work"`
@@ -178,6 +179,7 @@ func NewConfigOptions() *ConfigOptions {
 	c.HTTP.ReplayProxyURL = ""
 	c.HTTP.Timeout = 10
 	c.HTTP.SNI = ""
+	c.HTTP.TLSVersion = DefaultTLSVersion
 	c.HTTP.URL = ""
 	c.HTTP.Http2 = false
 	c.Input.DirSearchCompat = false
@@ -413,6 +415,15 @@ func ConfigFromOptions(parseOpts *ConfigOptions, ctx context.Context, cancel con
 	// Prepare SNI
 	if parseOpts.HTTP.SNI != "" {
 		conf.SNI = parseOpts.HTTP.SNI
+	}
+
+	// Prepare TLS version
+	conf.TLSVersion = parseOpts.HTTP.TLSVersion
+	if conf.TLSVersion == "" {
+		conf.TLSVersion = DefaultTLSVersion
+	}
+	if _, ok := TLSVersions[conf.TLSVersion]; !ok {
+		errs.Add(fmt.Errorf("-tls must be one of 1.0, 1.1, 1.2 or 1.3, got %q", conf.TLSVersion))
 	}
 
 	// prepare cert

@@ -2,6 +2,7 @@ package ffuf
 
 import (
 	"context"
+	"crypto/tls"
 	"regexp"
 )
 
@@ -40,6 +41,17 @@ type VarExtract struct {
 type PreflightConfig struct {
 	RequestFile string       `json:"request_file" toml:"request_file"`
 	Vars        []VarExtract `json:"vars" toml:"vars"`
+}
+
+// DefaultTLSVersion is the maximum TLS version offered unless -tls says otherwise.
+const DefaultTLSVersion = "1.3"
+
+// TLSVersions maps the values accepted by -tls to their crypto/tls constants.
+var TLSVersions = map[string]uint16{
+	"1.0": tls.VersionTLS10,
+	"1.1": tls.VersionTLS11,
+	"1.2": tls.VersionTLS12,
+	"1.3": tls.VersionTLS13,
 }
 
 type Config struct {
@@ -100,6 +112,7 @@ type Config struct {
 	StopOnErrors              bool                  `json:"stop_errors"`
 	Threads                   int                   `json:"threads"`
 	Timeout                   int                   `json:"timeout"`
+	TLSVersion                string                `json:"tls_version"`
 	Url                       string                `json:"url"`
 	Verbose                   bool                  `json:"verbose"`
 	Wordlists                 []string              `json:"wordlists"`

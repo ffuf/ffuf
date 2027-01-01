@@ -66,6 +66,7 @@
   "stop_errors": false,
   "threads": 40,
   "timeout": 10,
+  "tls_version": "1.3",
   "url": "https://example.org/FUZZ",
   "verbose": false,
   "wordlists": [

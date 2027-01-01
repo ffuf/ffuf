@@ -59,6 +59,7 @@ error: 1 errors occured.
   "stop_errors": false,
   "threads": 40,
   "timeout": 10,
+  "tls_version": "1.3",
   "url": "",
   "verbose": false,
   "wordlists": [

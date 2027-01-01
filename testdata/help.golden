@@ -26,6 +26,7 @@ HTTP OPTIONS:
   -replay-proxy        Replay matched requests using this proxy.
   -sni                 Target TLS SNI, does not support FUZZ keyword
   -timeout             HTTP request timeout in seconds. (default: 10)
+  -tls                 Maximum TLS version to use: 1.0, 1.1, 1.2 or 1.3. Alias: -tls-version (default: 1.3)
   -u                   Target URL
   -x                   Proxy URL (SOCKS5 or HTTP). For example: http://127.0.0.1:8080 or socks5://127.0.0.1:8080
 
